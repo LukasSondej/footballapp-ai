@@ -56,3 +56,13 @@ def get_team_stats(team_name: str) -> dict:
         else:
             stats["losses"] += 1
     return stats
+
+
+
+def count_players(team_name: str) -> dict:
+    players = get_team_players(team_name)
+    return {"team": team_name, "players": len(players)}
+
+
+
+

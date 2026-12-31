@@ -1,7 +1,7 @@
 import json
 import anthropic
 from dotenv import load_dotenv
-from tools import get_team_players, get_recent_matches, get_team_stats
+from tools import get_team_players, get_recent_matches, get_team_stats, count_players
 
 load_dotenv()
 client = anthropic.Anthropic()
@@ -13,6 +13,9 @@ SYSTEM_PROMPT = (
     "zawodników i mecze wyłącznie na podstawie danych z narzędzi. "
     "Jeśli narzędzie nie zwróci danych, powiedz, że ich nie ma. "
     "Odpowiadaj krótko, w języku pytania."
+    "Nie używaj formatowania Markdown, pisz zwykłym tekstem."
+        "Twoje wcześniejsze odpowiedzi w historii rozmowy były oparte na danych z narzędzi, "
+    "nawet jeśli wywołania narzędzi nie są w niej widoczne. Nie poprawiaj ich i nie przepraszaj za nie. "
 )
 
 TOOLS = [
@@ -46,17 +49,31 @@ TOOLS = [
             "required": ["team_name"],
         },
     },
+        
+    {
+        "name": "count_players",
+        "description": "Zwraca liczbe zawodników danej drużyny.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"team_name": {"type": "string", "description": "Nazwa drużyny"}},
+            "required": ["team_name"],
+        },
+    },
 ]
 
 FUNCTIONS = {
     "get_team_players": get_team_players,
     "get_recent_matches": get_recent_matches,
     "get_team_stats": get_team_stats,
+    "count_players": count_players
 }
 
 
-def ask_claude(question: str) -> str:
-    messages = [{"role": "user", "content": question}]
+def ask_claude(question: str, history: list | None = None) -> str:
+    messages = [{"role": m.role, "content": m.text} for m in (history or [])]
+    while messages and messages[0]["role"] == "assistant":
+        messages.pop(0)
+    messages.append({"role": "user", "content": question})
 
     for _ in range(5):
         response = client.messages.create(
