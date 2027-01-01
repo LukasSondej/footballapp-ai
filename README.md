@@ -24,5 +24,6 @@ Python, FastAPI, Claude API (tool use), PostgreSQL, Docker, Fly.io
 
     pip install -r requirements.txt
     uvicorn main:app --reload
+    python -m pytest
 
 Needs a `.env` file with `DATABASE_URL` and `ANTHROPIC_API_KEY`.
